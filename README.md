@@ -53,6 +53,10 @@ GitHub は100MBを超えるファイルを受け付けません。長い動画�
 | 色、文字、余白 | `src/styles/global.css` の先頭 |
 | トップの盤面 | `src/scripts/board.ts` |
 
-## 公開前に
+## 公開
 
-`src/site.ts` の `noindex` は、いま `true`（検索結果に出ない設定）です。完成したら `false` にしてください。
+`main` ブランチに変更を送ると、Vercel が https://rui0415-portfolio.vercel.app を自動で更新します。ほかのブランチには、確認用の URL が別に作られます。
+
+## 完成したら
+
+`src/site.ts` の `noindex` は、いま `true`（検索結果に出ない設定）です。`false` にしてください。
