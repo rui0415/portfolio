@@ -1,0 +1,92 @@
+/* 色・文字・余白はここで一括変更できる */
+:root {
+  color-scheme: light;
+  --lapis: #1f36a8;
+  --lapis-disc: #3149c2;
+  --red: #ff5340;
+  --red-text: #c92a18;
+  --on-red: #1a0a10;
+  --white: #ffffff;
+  --tint: #e6eafb;
+  --ink: #10163a;
+  --ink-soft: #4b5278;
+  --font: 'LINE Seed JP', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif;
+  --radius: 14px;
+  --header: 72px;
+  --gutter: max(20px, 4vw, calc((100vw - 1320px) / 2 + 4vw));
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: 400 1rem/1.85 var(--font);
+  overflow-wrap: anywhere;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.35;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+h2 {
+  font-size: clamp(1.9rem, 4vw, 3.1rem);
+}
+
+a {
+  color: var(--lapis);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 4px;
+}
+
+.wrap {
+  padding-inline: var(--gutter);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ページ移動のとき、一覧の表紙が詳細ページの表紙へつながる */
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

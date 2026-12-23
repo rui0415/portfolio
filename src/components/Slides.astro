@@ -1,0 +1,215 @@
+---
+interface Props {
+  url: string;
+  label: string;
+}
+const { url, label } = Astro.props;
+---
+
+<slide-viewer data-url={url} role="group" aria-label={label}>
+  <div class="stage" tabindex="0" aria-label={`${label}。左右の矢印キーでめくれます`}>
+    <canvas></canvas>
+    <p class="status" role="status">スライドを読み込んでいます</p>
+  </div>
+  <div class="bar">
+    <button type="button" data-step="-1" disabled>前へ</button>
+    <span class="count" aria-live="polite"></span>
+    <button type="button" data-step="1" disabled>次へ</button>
+    <button type="button" class="full">全画面</button>
+    <a href={url} target="_blank" rel="noopener">PDFを開く</a>
+  </div>
+</slide-viewer>
+
+<script>
+  import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+  class SlideViewer extends HTMLElement {
+    page = 1;
+    pdf?: PDFDocumentProxy;
+    task?: RenderTask;
+
+    connectedCallback() {
+      const stage = this.querySelector<HTMLElement>('.stage')!;
+      new IntersectionObserver(
+        (entries, observer) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer.disconnect();
+          this.load();
+        },
+        { rootMargin: '400px' },
+      ).observe(this);
+
+      this.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((button) =>
+        button.addEventListener('click', () => this.go(Number(button.dataset.step))),
+      );
+      this.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') this.go(1);
+        if (event.key === 'ArrowLeft') this.go(-1);
+      });
+
+      let startX = 0;
+      stage.addEventListener('pointerdown', (event) => (startX = event.clientX));
+      stage.addEventListener('pointerup', (event) => {
+        const moved = event.clientX - startX;
+        if (Math.abs(moved) > 40) this.go(moved < 0 ? 1 : -1);
+      });
+
+      const full = this.querySelector<HTMLButtonElement>('.full')!;
+      full.hidden = !document.fullscreenEnabled;
+      full.addEventListener('click', () =>
+        document.fullscreenElement ? document.exitFullscreen() : this.requestFullscreen(),
+      );
+      let width = 0;
+      new ResizeObserver(() => {
+        if (stage.clientWidth === width) return;
+        width = stage.clientWidth;
+        this.draw();
+      }).observe(stage);
+    }
+
+    async load() {
+      const status = this.querySelector<HTMLElement>('.status')!;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        this.pdf = await pdfjs.getDocument({
+          url: this.dataset.url,
+          cMapUrl: '/pdfjs/cmaps/',
+          standardFontDataUrl: '/pdfjs/standard_fonts/',
+          wasmUrl: '/pdfjs/wasm/',
+        }).promise;
+        await this.draw();
+        status.hidden = true;
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'スライドを表示できませんでした。「PDFを開く」からご覧ください。';
+      }
+    }
+
+    go(step: number) {
+      if (!this.pdf) return;
+      const next = Math.min(this.pdf.numPages, Math.max(1, this.page + step));
+      if (next === this.page) return;
+      this.page = next;
+      this.draw();
+    }
+
+    async draw() {
+      if (!this.pdf) return;
+      const number = this.page;
+      const page = await this.pdf.getPage(number);
+      if (number !== this.page) return;
+      this.task?.cancel();
+
+      const stage = this.querySelector<HTMLElement>('.stage')!;
+      const canvas = this.querySelector('canvas')!;
+      const base = page.getViewport({ scale: 1 });
+      stage.style.aspectRatio = `${base.width} / ${base.height}`;
+      const scale = (stage.clientWidth / base.width) * Math.min(devicePixelRatio, 2);
+      const viewport = page.getViewport({ scale });
+
+      // 描き終わってから差し替えるので、めくるときに白くならない
+      const buffer = document.createElement('canvas');
+      buffer.width = viewport.width;
+      buffer.height = viewport.height;
+      this.task = page.render({ canvas: buffer, viewport });
+      try {
+        await this.task.promise;
+      } catch {
+        return; // 次のページへ進んだので中断された
+      }
+      canvas.width = buffer.width;
+      canvas.height = buffer.height;
+      canvas.getContext('2d')!.drawImage(buffer, 0, 0);
+
+      this.querySelector('.count')!.textContent = `${number} / ${this.pdf.numPages}`;
+      this.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = number === 1;
+      this.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = number === this.pdf.numPages;
+    }
+  }
+  customElements.define('slide-viewer', SlideViewer);
+</script>
+
+<style>
+  slide-viewer {
+    display: block;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--tint);
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    touch-action: pan-y;
+  }
+  .stage:focus-visible {
+    outline-offset: -3px;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .status {
+    position: relative;
+    margin: 0;
+    padding: 16px;
+  }
+  .status[hidden] {
+    display: none;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+  }
+  .count {
+    min-width: 4.5em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .full {
+    margin-left: auto;
+  }
+  button,
+  a {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--white);
+    color: var(--lapis);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  button:hover:enabled,
+  a:hover {
+    background: var(--lapis);
+    color: var(--white);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  slide-viewer:fullscreen {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    border-radius: 0;
+  }
+  slide-viewer:fullscreen .stage {
+    aspect-ratio: auto !important;
+  }
+</style>

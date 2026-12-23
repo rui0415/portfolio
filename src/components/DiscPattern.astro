@@ -1,0 +1,58 @@
+---
+import { discs, W, H, type Pattern } from '../lib/patterns';
+
+interface Props {
+  pattern: Pattern;
+  seed: string;
+}
+const { pattern, seed } = Astro.props;
+---
+
+<svg class="discs" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+  {
+    discs(pattern, seed).map((d) => (
+      <circle
+        class={d.tone}
+        cx={d.x}
+        cy={d.y}
+        r={d.r.toFixed(2)}
+        style={`--d:${Math.round((d.x + d.y) * 14)}ms`}
+      />
+    ))
+  }
+</svg>
+
+<style>
+  .discs {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--lapis);
+  }
+  circle {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .dim {
+    fill: var(--lapis-disc);
+  }
+  .main {
+    fill: var(--white);
+  }
+  .hot {
+    fill: var(--red);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(a:hover) .main,
+    :global(a:focus-visible) .main,
+    :global(a:hover) .hot,
+    :global(a:focus-visible) .hot {
+      animation: flip 0.5s var(--d) ease-in-out;
+    }
+  }
+  @keyframes flip {
+    50% {
+      transform: scaleX(0);
+    }
+  }
+</style>

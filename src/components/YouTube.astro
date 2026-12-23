@@ -1,0 +1,88 @@
+---
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+---
+
+<!-- 押されるまで YouTube 本体を読み込まない -->
+<youtube-player data-id={id} data-title={title}>
+  <a href={`https://www.youtube.com/watch?v=${id}`}>
+    <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
+    <span class="play"
+      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>再生する<span
+        class="sr-only">：{title}</span
+      ></span
+    >
+  </a>
+</youtube-player>
+
+<script>
+  customElements.define(
+    'youtube-player',
+    class extends HTMLElement {
+      connectedCallback() {
+        this.querySelector('a')?.addEventListener('click', (event) => {
+          if (event.metaKey || event.ctrlKey) return;
+          event.preventDefault();
+          const frame = document.createElement('iframe');
+          frame.src = `https://www.youtube-nocookie.com/embed/${this.dataset.id}?autoplay=1`;
+          frame.title = this.dataset.title ?? '';
+          frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+          frame.referrerPolicy = 'strict-origin-when-cross-origin';
+          this.replaceChildren(frame);
+          frame.focus();
+        });
+      }
+    },
+  );
+</script>
+
+<style>
+  youtube-player {
+    display: block;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--ink);
+  }
+  a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    text-decoration: none;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.6s var(--ease);
+  }
+  a:hover img {
+    scale: 1.03;
+  }
+  .play {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 24px 12px 16px;
+    border-radius: 99px;
+    background: var(--red);
+    color: var(--on-red);
+    font-weight: 700;
+  }
+  svg {
+    width: 24px;
+    fill: currentColor;
+  }
+  youtube-player :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

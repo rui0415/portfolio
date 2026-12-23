@@ -1,0 +1,101 @@
+---
+import { site } from '../site';
+---
+
+<div class="board" data-words={JSON.stringify(site.board)}>
+  <canvas aria-hidden="true"></canvas>
+</div>
+<div class="controls">
+  <label>
+    <span>解像度</span>
+    <input id="resolution" type="range" min="0" max="100" value="100" />
+  </label>
+  <button id="flip" type="button">石を裏返す</button>
+</div>
+
+<script>
+  import { mountBoard } from '../scripts/board';
+  mountBoard(
+    document.querySelector<HTMLElement>('.board')!,
+    document.querySelector<HTMLInputElement>('#resolution')!,
+    document.querySelector<HTMLButtonElement>('#flip')!,
+  );
+</script>
+
+<style>
+  .board {
+    position: relative;
+    min-height: 0;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .controls {
+    grid-area: controls;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+  input {
+    width: clamp(110px, 14vw, 180px);
+    height: 44px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: grab;
+  }
+  input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 0.5);
+  }
+  input::-moz-range-track {
+    height: 4px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 0.5);
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -11px;
+    border-radius: 50%;
+    background: var(--white);
+  }
+  input::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+  }
+  button {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--white);
+    color: var(--lapis);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  button:hover {
+    background: var(--red);
+    color: var(--on-red);
+  }
+</style>

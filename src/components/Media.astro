@@ -1,0 +1,84 @@
+---
+/**
+ * 画像・スライド・動画・埋め込みを、これ1つで表示する。
+ *   <Media file="screen.png" caption="説明" />   同じフォルダの画像 / PDF / 動画
+ *   <Media url="https://youtu.be/xxxx" />        YouTube / Google スライド / Speaker Deck など
+ */
+import { Image } from 'astro:assets';
+import { getWorkFile } from '../lib/works';
+import { toEmbed } from '../lib/embed';
+import Slides from './Slides.astro';
+import YouTube from './YouTube.astro';
+
+interface Props {
+  file?: string;
+  url?: string;
+  caption?: string;
+  /** 画像の内容を言葉で説明したもの。省略すると caption を使う */
+  alt?: string;
+}
+const { file, url, caption, alt = caption ?? '' } = Astro.props;
+const slug = Astro.url.pathname.split('/').filter(Boolean).at(-1) ?? '';
+
+const media = file ? getWorkFile(slug, file) : undefined;
+if (file && !media) {
+  throw new Error(
+    `src/content/works/${slug}/ に「${file}」が見つかりません。ファイル名を確認してください（使える形式: 画像 / svg / pdf / mp4 / webm / mov）。`,
+  );
+}
+if (!file && !url) throw new Error('<Media> には file か url のどちらかが必要です。');
+const embed = url ? toEmbed(url) : undefined;
+---
+
+<figure class="media">
+  {
+    media?.kind === 'image' && (
+      <Image
+        src={media.image}
+        alt={alt}
+        widths={[480, 800, 1200, 1800].filter((w) => w < media.image.width).concat(media.image.width)}
+        sizes="(min-width: 1100px) 1000px, 92vw"
+      />
+    )
+  }
+  {media?.kind === 'svg' && <img src={media.url} alt={alt} loading="lazy" />}
+  {media?.kind === 'video' && <video src={media.url} controls playsinline preload="metadata" aria-label={alt || '動画'} />}
+  {media?.kind === 'slides' && <Slides url={media.url} label={alt || 'スライド'} />}
+  {embed?.kind === 'youtube' && <YouTube id={embed.id} title={alt || '動画'} />}
+  {
+    embed?.kind === 'frame' && (
+      <iframe src={embed.src} title={alt || '埋め込みコンテンツ'} loading="lazy" allowfullscreen />
+    )
+  }
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+  figure > :global(img),
+  video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  video {
+    width: 100%;
+    background: var(--ink);
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--tint);
+  }
+  figcaption {
+    margin-top: 12px;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+</style>

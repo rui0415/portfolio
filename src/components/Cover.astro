@@ -1,0 +1,50 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import DiscPattern from './DiscPattern.astro';
+
+interface Props {
+  work: CollectionEntry<'works'>;
+  sizes: string;
+  eager?: boolean;
+}
+const { work, sizes, eager = false } = Astro.props;
+const { cover, coverAlt, pattern } = work.data;
+---
+
+<div class="cover" style={`view-transition-name: cover-${work.id}`}>
+  {
+    cover ? (
+      <Image
+        src={cover}
+        alt={coverAlt}
+        widths={[480, 800, 1200, 1800].filter((w) => w < cover.width).concat(cover.width)}
+        sizes={sizes}
+        loading={eager ? 'eager' : 'lazy'}
+      />
+    ) : (
+      <DiscPattern pattern={pattern} seed={work.id} />
+    )
+  }
+</div>
+
+<style>
+  .cover {
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--lapis);
+  }
+  .cover :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.6s var(--ease);
+  }
+  @media (hover: hover) {
+    :global(a:hover) > .cover :global(img) {
+      scale: 1.04;
+    }
+  }
+</style>

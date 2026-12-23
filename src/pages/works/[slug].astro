@@ -1,0 +1,201 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import Media from '../../components/Media.astro';
+import { getWorks, getUnusedFiles } from '../../lib/works';
+import { categories } from '../../site';
+
+export async function getStaticPaths() {
+  const works = await getWorks();
+  return works.map((work, i) => ({
+    params: { slug: work.id },
+    props: { work, next: works[(i + 1) % works.length] },
+  }));
+}
+
+const { work, next } = Astro.props;
+const { title, summary, category, period, role, tags, links } = work.data;
+const { Content } = await render(work);
+const extras = getUnusedFiles(work.id, work.body ?? '');
+
+const facts = [
+  ['時期', period],
+  ['役割', role],
+  ['技術・分野', tags.join('、')],
+].filter((f): f is [string, string] => !!f[1]);
+---
+
+<Base title={title} description={summary}>
+  <article class="wrap">
+    <div class="head">
+      <p class="category">{categories[category]}</p>
+      <h1>{title}</h1>
+      <p class="summary">{summary}</p>
+      {
+        links.length > 0 && (
+          <p class="links">
+            {links.map((l) => (
+              <a href={l.url}>{l.label}</a>
+            ))}
+          </p>
+        )
+      }
+    </div>
+    <div class="hero"><Cover work={work} sizes="(min-width: 1320px) 1220px, 92vw" eager /></div>
+    <div class="body">
+      {
+        facts.length > 0 && (
+          <dl>
+            {facts.map(([label, value]) => (
+              <div>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      <div class="prose">
+        <Content components={{ Media }} />
+        {extras.length > 0 && <h2>資料</h2>}
+        {extras.map((file) => <Media file={file} />)}
+      </div>
+    </div>
+  </article>
+
+  {next.id !== work.id && <nav class="next" aria-label="次の作品">
+    <a class="wrap" href={`/works/${next.id}/`}>
+      <div>
+        <span>次の作品</span>
+        <strong>{next.data.title}</strong>
+      </div>
+      <div class="thumb"><Cover work={next} sizes="360px" /></div>
+    </a>
+  </nav>}
+</Base>
+
+<style>
+  article {
+    padding-top: calc(var(--header) + clamp(24px, 5vw, 72px));
+    padding-bottom: clamp(72px, 10vw, 144px);
+  }
+  .head {
+    display: grid;
+    justify-items: start;
+  }
+  h1 {
+    margin: 4px 0 16px;
+    font-size: clamp(2rem, 5vw, 3.8rem);
+  }
+  .category {
+    margin: 0;
+    font-weight: 700;
+    color: var(--red-text);
+  }
+  .summary {
+    margin: 0;
+    max-width: 38em;
+    font-size: 1.125rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0 0;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 99px;
+    background: var(--lapis);
+    color: var(--white);
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .links a:hover {
+    background: var(--red);
+    color: var(--on-red);
+  }
+  .hero {
+    margin-block: clamp(32px, 5vw, 64px);
+  }
+  .hero :global(.cover) {
+    aspect-ratio: 3 / 2;
+    max-height: 78vh;
+    width: 100%;
+  }
+  .body {
+    display: grid;
+    gap: 40px clamp(32px, 6vw, 96px);
+  }
+  dl {
+    display: grid;
+    gap: 20px;
+    align-content: start;
+    margin: 0;
+  }
+  dt {
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+  .prose :global(h2) {
+    margin: 2.4em 0 0.6em;
+    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  }
+  .prose > :global(:first-child) {
+    margin-top: 0;
+  }
+  .prose :global(p),
+  .prose :global(li) {
+    max-width: 40em;
+  }
+  .prose :global(.media) {
+    margin-block: 32px;
+  }
+  @media (min-width: 900px) {
+    .body {
+      grid-template-columns: 2fr 5fr;
+    }
+    .prose {
+      grid-column: 2;
+      min-width: 0;
+    }
+  }
+
+  .next {
+    background: var(--lapis);
+    color: var(--white);
+  }
+  .next a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(120px, 28vw, 360px);
+    align-items: center;
+    gap: 24px;
+    padding-block: clamp(40px, 6vw, 80px);
+    color: inherit;
+    text-decoration: none;
+  }
+  .next strong {
+    display: block;
+    font-size: clamp(1.3rem, 3.4vw, 2.6rem);
+    line-height: 1.4;
+  }
+  .next a:hover strong {
+    text-decoration: underline 3px;
+    text-underline-offset: 0.2em;
+  }
+  .thumb {
+    border-radius: var(--radius);
+    outline: 2px solid var(--lapis-disc);
+  }
+</style>
